@@ -1,15 +1,19 @@
 # Baskom js
 
-The fun nodejs web framework with focus in speed, easy to use and low overhead.
+Fast and lightweight nodejs framework with easy to use.
+> Inspired by [Express](https://github.com/expressjs/express) and [Polka](https://github.com/lukeed/polka)
 
 ## Features
 
-- The Fast (2x faster than Express) [See Benchmark](https://github.com/herudi/baskom/tree/master/benchmark)
-- Just ~50kb installed.
-- Low dependencies.
-- Easy to use.
-- Easy configuration.
-- Express like and LOVE (you can use express middleware style like express-validator, multer and many more).
+- Fast (60% faster than Express) [See Benchmark](https://github.com/herudi/baskom/tree/master/benchmark)
+- Small (just ~50kb installed with low dependencies).
+- Simple and easy to use.
+- Support popular template engine (ejs, handlebars, pug, jsx and more).
+- Express like and LOVE (you can use express middleware like multer, express-validator, serve-static and many more).
+- Support custom server for (ssr framework) [Nextjs](https://nextjs.org/), [Nuxtjs](https://nuxtjs.org/), [Sapper](https://sapper.svelte.dev/) and more. [See Example](https://github.com/herudi/baskom/tree/master/example)
+
+## Requerement
+Nodejs v6.x or higher
 
 ## Installation
 
@@ -25,15 +29,19 @@ $ yarn add baskom
 const baskom = require('baskom');
 
 baskom()
-    .get('/baskom', (req, res) => {
-        return 'baskom is simple';
+    .get('/simple', (req, res) => {
+        return 'horayy';
     })
-    .get('/with-res', (req, res) => {
-        res.send('baskom is simple');
+    .get('/send', (req, res) => {
+        res.send('horayy');
+    })
+    .get('/json', (req, res) => {
+        res.json({ name: 'herudi' });
     })
     .listen(3000);
     
 ```
+
 ## Usage
 
 ```js
@@ -41,9 +49,6 @@ baskom()
 const baskom = require('baskom');
 
 baskom()
-    .get('/baskom', (req, res) => {
-        return 'baskom is simple';
-    })
     .get('/with-status', (req, res) => {
         res.code(201);
         // or
@@ -106,7 +111,10 @@ baskom()
     });
 
 ```
+Method available => GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, CONNECT, TRACE, ALL.
+
 For typescript see [example using ts](https://github.com/herudi/baskom/tree/master/example/using-ts)
+
 ## Middleware
 ```js
 
@@ -138,6 +146,26 @@ baskom()
 
 ```
 
+## Example Using Config
+
+```js
+
+const baskom = require('baskom');
+const qs = require('qs');
+const parseurl = require('parseurl');
+
+const app = baskom({
+    useParseQueryString: qs.parse,
+    useParseUrl: parseurl,
+    useDebugError: true,
+    useBodyLimit: '1mb',
+    useDefaultBody: true
+});
+
+...
+
+```
+
 ## Body Parser
 ### baskom, has a built-in body parser by default.
 
@@ -164,7 +192,7 @@ app.listen(3000, () => {
 ```
 
 ### Using library body parser
-use to install 
+Need to install 
 ```bash
 npm i body-parser
 // or
@@ -271,11 +299,11 @@ app.get('/user', (req, res) => {
 });
 
 // if you want using try and catch block
-app.get('/user2', (req, res) => {
+app.get('/sign', (req, res) => {
     try {
-        let data = findUser();
+        let data = authUser();
         if (!data) {
-            throw new baskom.NotFoundError('Data Not Found');
+            throw new baskom.UnauthorizedError('Unauthorized 401');
         }
         return 'Success';
     } catch(err){
@@ -287,7 +315,9 @@ app.get('/user2', (req, res) => {
 // Error Handling
 app.use((err, req, res) => {
     res.code(err.code || 500);
-    return err.message;
+    return err.message || 'something';
+    // or auto get error
+    // return app.getError(err, req, res);
 })
 
 // Not Found Route Error Handling
@@ -325,28 +355,35 @@ if (!payment) {
 ```
 
 ## Template Engine
-Example with ejs
-```bash
-npm install ejs --save
-// or
-yarn add ejs
-```
+Note : If multiple engine please give extension on res.render.
+
+[See example template engine](https://github.com/herudi/baskom/tree/master/example/using-template-engine)
+
 ```js
 const baskom = require('baskom');
-const ejs = require('ejs');
 
 const app = baskom();
 
-app.use({ engine: ejs, ext: '.ejs' });
-// or custom
+app.use({ engine: 'ejs' });
+// or
+// app.use({ engine: 'handlebars', ext: '.hbs' });
+// or
 // app.use({ 
-//     engine: ejs, 
-//     ext: '.ejs',
-//     basedir: 'views',
-//     render: (res, filename, ...args) => {
-//         ejs.renderFile(filename, ...args, (err, html) => {
-//             if (err) throw new Error(err.message || 'Error View Something Went Wrong');
-//             res.end(html);
+//     engine: require('eta').renderFile, 
+//     ext: '.eta',
+//     options: {
+//         'view cache': true
+//     }
+// });
+// or custom
+// app.use({
+//     engine: 'dustjs-linkedin',
+//     ext: '.dust',
+//     render(res, source, ...args) {
+//         let file = fs.readFileSync(source, 'utf8');
+//         this.engine.renderSource(file.toString(), ...args, (err, html) => {
+//             if (err) throw new Error('err render');
+//             res.type('text/html').send(html);
 //         });
 //     }
 // });
@@ -356,13 +393,11 @@ app.get('/hello', (req, res) => {
         name: 'John Doe'
     });
 });
-app.get('/test', (req, res) => {
-    res.render('test');
-});
 
 app.get('/redirect', (req, res) => {
     res.redirect('/hello');
 });
+
 app.listen(3000, () => {
     console.log('Running ' + 3000);
 });
